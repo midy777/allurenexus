@@ -5,6 +5,7 @@ import {
   Trash2, Edit3, Package, List, Plus, Save, X, Search, // Tambahkan Search di sini
   Shield, Activity, Camera, AlertTriangle, Clock, CheckCircle, User, LogOut
 } from 'lucide-react';
+import DOMPurify from 'dompurify';
 
 function App() {
   // =========================================================
@@ -31,6 +32,15 @@ function App() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanResult, setScanResult] = useState(null);
 
+
+  const CommentBox = ({ userComment }) => {
+  // Membersihkan input sebelum ditampilkan ke layar
+  const cleanHTML = DOMPurify.sanitize(userComment);
+
+  return <div dangerouslySetInnerHTML={{ __html: cleanHTML }} />;
+  };
+
+  
   // =========================================================
   // 2. LOGIKA DATA & SYNC
   // =========================================================
@@ -51,6 +61,12 @@ function App() {
   const filteredAssets = assets.filter(asset => 
     asset.namaBarang.toLowerCase().includes(searchTerm.toLowerCase()) ||
     asset.idAset.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Logika Filter untuk Admin
+  const filteredAdminAssets = assets.filter(a => 
+    a.namaBarang.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    a.idAset.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   // =========================================================
@@ -197,40 +213,83 @@ function App() {
               </div>
             </div>
           </div>
-          <div className="d-flex justify-content-between mb-4">
-            <h5 className="fw-bold m-0"><List size={20} className="me-2 text-primary"/> Database Aset</h5>
-            <button className="btn btn-primary rounded-pill px-4" onClick={() => { setShowForm(true); setIsEdit(false); setForm({idAset:'', namaBarang:'', statusKondisi:'Baru'}); }}>Tambah Aset</button>
+          {/* --- ACTION BAR: SEARCH & ADD --- */}
+          <div className="row mb-4 align-items-center g-3">
+            <div className="col-md-4">
+              <h5 className="fw-bold m-0 d-flex align-items-center">
+                <List size={22} className="me-2 text-primary"/> Database Aset
+              </h5>
+            </div>
+            
+            <div className="col-md-5">
+              <div className="input-group shadow-sm rounded-pill overflow-hidden border">
+              <span className="input-group-text bg-white border-0 ps-3">
+                <Search size={18} className="text-muted"/>
+              </span>
+              <input 
+                type="text" 
+                className="form-control border-0 py-2 shadow-none" 
+                placeholder="Cari ID atau Nama Barang..." 
+                value={searchTerm} // Menghubungkan ke state
+                onChange={(e) => setSearchTerm(e.target.value)} // Mengubah state saat mengetik
+              />
+            </div>
+            </div>
+
+            <div className="col-md-3 text-md-end">
+              <button className="btn btn-primary rounded-pill px-4 fw-bold shadow-sm w-100 w-md-auto" 
+                      onClick={() => { setShowForm(true); setIsEdit(false); setForm({idAset:'', namaBarang:'', statusKondisi:'Baru'}); }}>
+                <Plus size={18} className="me-1"/> Tambah Aset
+              </button>
+            </div>
           </div>
 
           <div className="table-responsive bg-white rounded-4 shadow border-0 overflow-hidden text-center">
-            <table className="table align-middle mb-0">
-              <thead className="table-dark">
-                <tr><th>ID</th><th>BARANG</th><th>STATUS</th><th>AI</th><th>AKSI</th></tr>
-              </thead>
-              <tbody>
-                {assets.map(a => (
-                  <tr key={a.idAset}>
-                    <td>{a.idAset}</td><td>{a.namaBarang}</td>
-                    <td>
-                      <span className={`badge rounded-pill px-3 py-2 ${
-                        a.statusKondisi === 'Baru' ? 'bg-info text-dark' : // Biru Muda/Cyan untuk Barang Baru
-                        a.statusKondisi === 'Baik' ? 'bg-success' :        // Hijau untuk Kondisi Baik
-                        a.statusKondisi === 'Rusak' ? 'bg-danger' :       // Merah untuk Rusak
-                        'bg-warning text-dark'                            // Kuning untuk Dipinjam/In Use
-                      }`}>
-                        {a.statusKondisi}
-                      </span>
-                    </td>
-                    <td><button className="btn btn-sm btn-outline-primary" onClick={() => { setSelectedAsset(a); handleAIScan(a); }}><Camera size={14}/></button></td>
-                    <td>
-                      <button className="btn btn-sm text-warning me-2" onClick={() => { setForm(a); setIsEdit(true); setShowForm(true); }}><Edit3 size={18}/></button>
-                      <button className="btn btn-sm text-danger" onClick={() => axios.delete(`http://localhost:8080/api/assets/${a.idAset}`).then(() => fetchAssets())}><Trash2 size={18}/></button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <table className="table align-middle mb-0">
+            <thead className="table-dark">
+              <tr><th>ID</th><th>BARANG</th><th>STATUS</th><th>AI</th><th>AKSI</th></tr>
+            </thead>
+            <tbody>
+              {/* GANTI assets.map MENJADI filteredAdminAssets.map */}
+              {filteredAdminAssets.length > 0 ? filteredAdminAssets.map(a => (
+                <tr key={a.idAset}>
+                  <td>{a.idAset}</td>
+                  <td>{a.namaBarang}</td>
+                  <td>
+                    <span className={`badge rounded-pill px-3 py-2 ${
+                      a.statusKondisi === 'Baru' ? 'bg-info text-dark' : 
+                      a.statusKondisi === 'Baik' ? 'bg-success' :        
+                      a.statusKondisi === 'Rusak' ? 'bg-danger' :       
+                      'bg-warning text-dark'                            
+                    }`}>
+                      {a.statusKondisi}
+                    </span>
+                  </td>
+                  <td>
+                    <button className="btn btn-sm btn-outline-primary" onClick={() => { setSelectedAsset(a); handleAIScan(a); }}>
+                      <Camera size={14}/>
+                    </button>
+                  </td>
+                  <td>
+                    <button className="btn btn-sm text-warning me-2" onClick={() => { setForm(a); setIsEdit(true); setShowForm(true); }}>
+                      <Edit3 size={18}/>
+                    </button>
+                    <button className="btn btn-sm text-danger" onClick={() => axios.delete(`http://localhost:8080/api/assets/${a.idAset}`).then(() => fetchAssets())}>
+                      <Trash2 size={18}/>
+                    </button>
+                  </td>
+                </tr>
+              )) : (
+                /* Tampilkan pesan jika barang tidak ditemukan saat dicari */
+                <tr>
+                  <td colSpan="5" className="py-5 text-muted italic">
+                    Aset dengan kata kunci "{searchTerm}" tidak ditemukan.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
         </>
       ) : (
         /* ================= TAMPILAN USER (WITH SEARCH) ================= */
